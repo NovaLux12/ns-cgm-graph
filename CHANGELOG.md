@@ -4,6 +4,37 @@ All notable changes to `ns-cgm-graph` are documented here. The project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for the **package**
 version. The `version` string inside the module docstring tracks it.
 
+## v0.2.2 — 2026-11-30
+
+### Fixed
+
+- **The trace palette collapsed under deuteranopia.** Simulated at severity 1.0
+  (Machado et al. 2009), the shipped red (#e05252) and gold (#d4a64a) both
+  became **olive** — CIEDE2000 difference 12.4, which on a 2px stroke is not a
+  distinction. Red-green colour blindness affects roughly 6% of men, and the
+  colour was presented as the fast signal.
+
+  The replacement was selected by search, not taste: candidates scored on
+  worst-case separation across normal/protan/deutan/tritan vision, WCAG contrast
+  on the #0b0c10 background, and separation from the chart's own label text,
+  with the in-range state required to be *quieter* than the high state so a
+  steady trace never out-shouts an excursion.
+
+  | role | was | now | contrast |
+  |---|---|---|---|
+  | low | `#e05252` | `#f4511e` | 5.62 |
+  | in range | `#d4a64a` | `#6b7280` | 3.76 |
+  | high | `#4a90d9` | `#38bdf8` | 9.12 |
+
+  **Worst-case separation 12.4 -> 25.0**, a 2x improvement. Roles are preserved
+  (low warm, high cool) so the chart still reads conventionally for the ~92%
+  with normal colour vision, and height against the band carries the meaning
+  without colour at all.
+
+  A test asserts the measured worst case, with a companion test proving the old
+  palette fails it — so a future "nicer colours" change cannot silently regress
+  accessibility.
+
 ## v0.2.1 — 2026-11-30
 
 ### Fixed
