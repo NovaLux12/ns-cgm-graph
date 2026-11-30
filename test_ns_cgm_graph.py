@@ -217,6 +217,30 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(points_in_window(points, _utc(2026, 8, 17, 12), 24), [])
 
 
+class BoundaryColourTest(unittest.TestCase):
+    """A point that DISPLAYS 3.9 must not be painted red on a band labelled 3.9."""
+
+    def test_70_mgdl_is_gold_not_red(self):
+        from ns_cgm_graph import COLOUR_IN_RANGE, COLOUR_LOW, _segment_colour, mmol
+        self.assertEqual(_segment_colour(mmol(70), 3.9, 10.0), COLOUR_IN_RANGE)
+        self.assertNotEqual(_segment_colour(mmol(70), 3.9, 10.0), COLOUR_LOW)
+
+    def test_69_mgdl_is_red(self):
+        from ns_cgm_graph import COLOUR_LOW, _segment_colour, mmol
+        self.assertEqual(_segment_colour(mmol(69), 3.9, 10.0), COLOUR_LOW)
+
+    def test_180_and_181_high_boundary(self):
+        from ns_cgm_graph import COLOUR_HIGH, COLOUR_IN_RANGE, _segment_colour, mmol
+        self.assertEqual(_segment_colour(mmol(180), 3.9, 10.0), COLOUR_IN_RANGE)
+        self.assertEqual(_segment_colour(mmol(181), 3.9, 10.0), COLOUR_HIGH)
+
+    def test_stats_agrees_with_the_colour(self):
+        from ns_cgm_graph import mmol, stats
+        s = stats([(None, mmol(70))], 3.9, 10.0)
+        self.assertEqual(s["lows"], 0)
+        self.assertEqual(s["tir"], 100.0)
+
+
 class SegmentTest(unittest.TestCase):
     def test_contiguous_data_is_one_segment(self):
         segments = split_segments(_points(10))

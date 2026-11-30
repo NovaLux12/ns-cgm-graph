@@ -64,6 +64,12 @@ DEFAULT_TIMEOUT = 30
 DEFAULT_TARGET_LOW = 3.9
 DEFAULT_TARGET_HIGH = 10.0
 
+# Half a display step. See `_segment_colour()`: a value that ROUNDS to the
+# boundary must be treated as the boundary, or the trace colour contradicts the
+# band label.
+DISPLAY_STEP = 0.1
+EPSILON = DISPLAY_STEP / 2.0
+
 # Readings further apart than this are drawn as two segments, not joined. Two
 # missed 5-minute slots is the shortest gap that is certainly a gap rather than
 # jitter, and a line across it invents a trend that nobody measured.
@@ -331,9 +337,10 @@ def stats(points: list, low: float, high: float) -> dict:
         "avg": statistics.mean(values),
         "min": min(values),
         "max": max(values),
-        "tir": 100.0 * sum(1 for v in values if low <= v <= high) / len(values),
-        "lows": sum(1 for v in values if v < low),
-        "highs": sum(1 for v in values if v > high),
+        "tir": 100.0 * sum(1 for v in values if (low - EPSILON) <= v <= (high + EPSILON))
+        / len(values),
+        "lows": sum(1 for v in values if v < (low - EPSILON)),
+        "highs": sum(1 for v in values if v > (high + EPSILON)),
     }
 
 
@@ -374,9 +381,10 @@ def format_age(points: list, now: dt.datetime) -> str:
 # ---------------------------------------------------------------------------
 
 def _segment_colour(value: float, low: float, high: float) -> str:
-    if value < low:
+    """Red / gold / blue for one reading, agreeing with the band it is drawn on."""
+    if value < (low - EPSILON):
         return COLOUR_LOW
-    if value > high:
+    if value > (high + EPSILON):
         return COLOUR_HIGH
     return COLOUR_IN_RANGE
 
