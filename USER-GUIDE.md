@@ -40,13 +40,11 @@ You need all of these:
 - **Python 3.9 or newer** (`python3 --version` to check), **`git`**, and
   read access to the data — the script only ever reads.
 
-The packaging metadata declares `requires-python = ">=3.9"`, so 3.9 is
-the floor the package claims. The automated test suite, however, only
-runs on **3.11, 3.12 and 3.13** (see `.github/workflows/ci.yml`), so
-those three are the versions actually exercised on every commit. The code
-uses nothing newer than 3.9 features, so 3.9 and 3.10 should work — but
-if you have a choice, use 3.11 or newer. Standard library only: nothing
-else to install, no build step.
+The packaging metadata declares `requires-python = ">=3.9"`, and the
+automated test suite runs on **3.9, 3.10, 3.11, 3.12 and 3.13** (see
+`.github/workflows/ci.yml`), so the declared floor is the floor actually
+exercised on every commit. Standard library only: nothing else to install, no
+build step.
 
 ## Install
 
@@ -94,7 +92,9 @@ variable is unset it stops with `NS_ENV must point to your Nightscout
 ```bash
 python3 ns-cgm-graph.py                                # last 24h → cgm.svg
 python3 ns-cgm-graph.py --hours 72 --out cgm-72h.svg   # longer window
+python3 ns-cgm-graph.py --hours 168 --out week.svg     # a week
 python3 ns-cgm-graph.py --url https://ns.example.com   # remote instance
+python3 ns-cgm-graph.py --tz Europe/London             # force day boundaries
 ```
 
 | Flag | Default | What it does |
@@ -102,6 +102,9 @@ python3 ns-cgm-graph.py --url https://ns.example.com   # remote instance
 | `--url` | `NS_URL`, else `http://127.0.0.1:1337` | Base URL of the instance |
 | `--hours` | `24` | Lookback window, in hours |
 | `--out` | `cgm.svg` | Where to write the SVG |
+| `--tz` | the profile's timezone, else UTC | IANA name for day boundaries |
+| `--timeout` | `30` | Per-request timeout, in seconds |
+| `--version` | — | Print the version and exit |
 
 On success it prints one line and exits:
 
@@ -109,39 +112,60 @@ On success it prints one line and exits:
 Wrote cgm.svg (287 points, 24h)
 ```
 
-Each run makes a single request for entries, with a 30-second timeout,
-asking for up to 10 000 records. There is no retry logic: a request that
-fails fails the run.
+and, when the newest reading is not current, says so:
+
+```
+Wrote cgm.svg (287 points, 24h; last reading 1 h ago — sensor may have stopped)
+```
+
+Each run makes three requests — entries, profile and devicestatus — with a
+30-second timeout each. The profile and devicestatus requests are optional: if
+either fails, the chart uses the consensus target range and omits the pump
+footer rather than failing. A failure on entries ends the run with the URL in
+the message. A reading older than the requested window is dropped, and if that
+leaves nothing the tool says so instead of writing an empty frame.
 
 ## Reading the chart
 
 The chart is deliberately minimal, so knowing what is *not* there is as
 useful as knowing what is.
 
-- **The line** is your glucose over time, drawn left to right, oldest
-  reading on the left. Values are converted from mg/dL to mmol/L (÷18)
-  and plotted as one continuous polyline — there are no dots on
-  individual readings.
-- **The shaded green band** is the target range: 3.9 mmol/L at the bottom
-  of the band, 10.0 mmol/L at the top. Time inside it is time in range;
-  above it is highs, below it is lows.
-- **The average**, top right, is the mean of every plotted reading in
-  mmol/L, one decimal place. **The title**, top left, restates the window
-  you asked for.
-- **What is not on the chart:** no axis lines, no tick marks, no numeric
-  scale on either axis, and no gridlines. The vertical scale is fitted to
-  your data — one mmol/L below your lowest reading to one above your
-  highest, clamped to 1.0–30.0 mmol/L — so **the height of the line is
-  comparable between charts with similar ranges, but not across different
-  weeks or different people.** The horizontal scale always spans exactly
-  the window you asked for, and its right-hand edge is anchored on your
-  **most recent reading**, not on the clock: if your CGM stopped
-  uploading an hour ago the chart still ends at that last reading, and the
-  hour of silence is simply not visible.
+- **The line** is your glucose over time, drawn left to right, oldest reading
+  on the left. Values are converted from mg/dL to mmol/L (÷18). It is coloured
+  by state — **red** below the target range, **gold** inside it, **blue** above
+  — so a low is visible without reading a number off the axis, and a dot marks
+  the newest reading.
+- **The shaded green band** is the target range, bounded by dashed lines in the
+  low and high colours and labelled with their values on the right. The range
+  comes from your active Nightscout profile (`target_low`/`target_high`) when
+  the instance has one, else the consensus 3.9–10.0 mmol/L. **Which range was
+  used is printed in the header**, next to the TIR percentage, so a chart drawn
+  against a different range cannot be misread.
+- **Overnight hours are shaded** and each midnight is marked with its date, in
+  your local timezone. A dawn rise and a 03:00 low are the two things a plain
+  grid hides, and both are common.
+- **The y-axis is fixed**, not fitted to your data. It sits at 2–20 mmol/L and
+  only widens when a reading would otherwise be clipped. A fitted axis makes
+  two very different weeks look identical, which is the opposite of what a
+  chart is for. Horizontal gridlines are labelled at whole mmol/L.
+- **Gaps are gaps.** Readings more than 15 minutes apart start a new line
+  segment, so a sensor outage is a break rather than a straight line across
+  data nobody measured.
+- **The x-axis is anchored to now**, not to your newest reading. If the CGM
+  stopped an hour ago, the chart ends with an hour of empty space and the
+  footer says `last reading 1 h ago — sensor may have stopped`. Anchoring to
+  the last reading instead would stretch an hour-old trace across the whole
+  frame and hide that it had stopped.
+- **The header**, top right, is `avg · min-max · TIR (range)` in mmol/L.
+- **The footer** carries the pump state when devicestatus exists — IOB,
+  reservoir, battery, sensor hours, SmartGuard mode — plus the timezone and the
+  reading count.
+- **What is not on the chart:** no basal, no boluses, no carbs. This is a
+  glucose trace. `ns-reports` is the tool for the numbers around it.
 
 ### The SVG file
 
-The output is plain, self-contained SVG: 900×320 pixels with a matching
+The output is plain, self-contained SVG: 900×340 pixels with a matching
 `viewBox`, a near-black background, and no external fonts, scripts or
 images. Open it in any browser or image viewer (`xdg-open cgm.svg` on
 Linux, `open cgm.svg` on macOS), attach it to an email, or keep it in a
@@ -175,22 +199,28 @@ it to PNG first.
 - **`No SGV values found.`** — entries came back but none had an `sgv`
   field, so there is nothing to plot. That usually means you are pointed
   at an instance that stores something other than CGM readings.
-- **The chart is empty on the right** — your most recent reading is older
-  than you think, or newer readings exist but were not returned. Compare
-  the `points` count in the confirmation line with what your Nightscout
-  shows.
-- **The line looks squashed or clipped** — the vertical scale is fitted to
-  your data within the 1.0–30.0 mmol/L clamp, so a window holding both a
-  deep hypo and a big high compresses everything in between. Narrow the
-  window with `--hours` for more detail.
-- **A `URLError` traceback** — the script handles HTTP error responses
-  (`HTTP <code> from <url>`, exit 1) but not transport failures. A refused
-  connection, DNS failure or 30-second timeout surfaces as an uncaught
-  exception. Retry, or check the URL and your network.
+- **The chart is empty on the right** — expected when your most recent reading
+  is stale: the x-axis is anchored to now, so silence at the end is silence in
+  the chart. The footer gives the age. If it says the reading is current but
+  the right-hand side is empty, the fetch is truncating; the `points` count in
+  the confirmation line is the check.
+- **`No readings in the last N h`** — every reading returned was older than the
+  window, so there was nothing to draw. The newest data is further back than
+  `--hours` allows; widen it (`--hours 72`), and the footer will tell you how
+  stale it is.
+- **`cannot reach <url>: …`** — a transport failure: refused connection, DNS
+  failure or timeout. The message names the URL that failed. Retry, check the
+  address, or raise `--timeout` on a slow link. Exit status is 2, which is
+  different from exit 0 with no data.
+- **The line looks flat or clipped** — the y-axis is fixed at 2–20 mmol/L and
+  only widens for data that needs it, so a trace inside that band fills the
+  frame differently from one outside it. A window containing a 1.5 and a 25
+  mmol/L reading compresses everything between them; narrow `--hours` for
+  detail.
 
 ## FAQ
 
-**Does it change anything in my Nightscout?** No — one GET request,
+**Does it change anything in my Nightscout?** No — three GET requests,
 nothing else. There is no code path that writes.
 
 **Can I run it on a schedule?** A cron job or systemd timer works. Set
