@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ns-cgm-graph"
-version = "0.2.1"
+version = "0.2.2"
 description = "Generate SVG graphs of recent Nightscout CGM data — Python stdlib, zero deps"
 readme = "README.md"
 requires-python = ">=3.9"

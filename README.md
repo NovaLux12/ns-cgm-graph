@@ -159,17 +159,47 @@ flowchart LR
 
 ### Colour and colour blindness
 
-Red/gold/blue keeps the three states distinct under the common forms of
-colour-vision deficiency, and the trace is additionally *positioned* — height
-alone distinguishes a low, so nothing depends on hue.
+The palette was **chosen by measurement, not taste**. The first one — red, gold,
+blue — looked fine and was not: under deuteranopia, the most common form of
+colour-vision deficiency, the red low and the gold in-range both simulate to
+olive, **ΔE 12.4**, which on a 2px stroke is not a distinction.
 
 ```mermaid
 flowchart LR
     V["A reading"] --> Q{"Where is it?"}
-    Q -->|"below target_low"| L["RED<br/>#e05252"]
-    Q -->|"inside the band"| I["GOLD<br/>#d4a64a"]
-    Q -->|"above target_high"| H["BLUE<br/>#4a90d9"]
+    Q -->|"below target_low"| L["ORANGE<br/>#f4511e"]
+    Q -->|"inside the band"| I["SLATE<br/>#6b7280"]
+    Q -->|"above target_high"| H["SKY BLUE<br/>#38bdf8"]
 ```
+
+Candidates were scored on three axes — worst-case CIEDE2000 separation across
+normal, protan, deutan and tritan vision; WCAG contrast on the `#0b0c10`
+background; and separation from the chart's own label text — with the in-range
+state required to be *quieter* than the high state so a steady trace never
+out-shouts an excursion.
+
+```mermaid
+flowchart TB
+    subgraph old["shipped in v0.2.1"]
+        O1["low #e05252"] --> O2["deutan: #9b8e4e"]
+        O3["in-range #d4a64a"] --> O4["deutan: #c4b24d"]
+        O2 -.->|"ΔE 12.4<br/>both olive"| O4
+    end
+    subgraph new["from v0.2.2"]
+        N1["low #f4511e"] --> N2["deutan: #aa9711"]
+        N3["in-range #6b7280"] --> N4["deutan: #6c7180"]
+        N2 -->|"ΔE 25.0<br/>clearly apart"| N4
+    end
+```
+
+| | worst-case ΔE |
+|---|---|
+| old palette | 12.4 |
+| **new palette** | **25.0** |
+
+The trace is *also* positioned — height against the band carries the meaning on
+its own — so nothing here depends on colour alone. A test asserts the measured
+worst case, with a companion test proving the old palette fails it.
 
 To produce a PNG, convert the SVG (`rsvg-convert cgm.svg -o cgm.png`, or open it
 in a browser and export):

@@ -217,6 +217,137 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(points_in_window(points, _utc(2026, 8, 17, 12), 24), [])
 
 
+class PaletteAccessibilityTest(unittest.TestCase):
+    """The trace palette must stay distinguishable under colour-vision deficiency.
+
+    The shipped v0.2.1 palette (#e05252 / #d4a64a / #4a90d9) collapsed under
+    deuteranopia to ΔE 12.4 — red and gold both simulated to olive. This locks in
+    the replacement by asserting the MEASURED worst case, not the hex values, so a
+    future "nicer colours" change that regresses accessibility fails CI.
+    """
+
+    @staticmethod
+    def _simulate(hex_colour, kind):
+        """Machado et al. 2009 dichromacy simulation, severity 1.0."""
+        matrices = {
+            "protan": [[0.152286, 1.052583, -0.204868],
+                       [0.114503, 0.786281, 0.099216],
+                       [-0.003882, -0.048116, 1.051998]],
+            "deutan": [[0.367322, 0.860646, -0.227968],
+                       [0.280085, 0.672501, 0.047413],
+                       [-0.011820, 0.042940, 0.968881]],
+            "tritan": [[1.255528, -0.076749, -0.178779],
+                       [-0.078411, 0.930809, 0.147602],
+                       [0.004733, 0.691367, 0.303900]],
+        }
+        if kind == "normal":
+            return hex_colour
+
+        def s2l(c):
+            return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+        def l2s(c):
+            c = max(0.0, min(1.0, c))
+            return c * 12.92 if c <= 0.0031308 else 1.055 * (c ** (1 / 2.4)) - 0.055
+
+        h = hex_colour.lstrip("#")
+        lin = [s2l(int(h[i:i + 2], 16) / 255.0) for i in (0, 2, 4)]
+        m = matrices[kind]
+        out = [l2s(sum(m[r][c] * lin[c] for c in range(3))) for r in range(3)]
+        return "#" + "".join(f"{max(0, min(255, round(c * 255))):02x}" for c in out)
+
+    @staticmethod
+    def _lab(hex_colour):
+        def s2l(c):
+            return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+        h = hex_colour.lstrip("#")
+        r, g, b = (s2l(int(h[i:i + 2], 16) / 255.0) for i in (0, 2, 4))
+        x = r * 0.4124564 + g * 0.3575761 + b * 0.1804375
+        y = r * 0.2126729 + g * 0.7151522 + b * 0.0721750
+        z = r * 0.0193339 + g * 0.1191920 + b * 0.9503041
+
+        def f(t):
+            return t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
+        fx, fy, fz = f(x / 0.95047), f(y), f(z / 1.08883)
+        return 116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)
+
+    def _delta_e(self, a, b):
+        """CIEDE2000."""
+        import math
+        L1, a1, b1 = self._lab(a)
+        L2, a2, b2 = self._lab(b)
+        C1, C2 = math.hypot(a1, b1), math.hypot(a2, b2)
+        Cb = (C1 + C2) / 2
+        G = 0.5 * (1 - math.sqrt(Cb ** 7 / (Cb ** 7 + 25 ** 7))) if Cb else 0.5
+        a1p, a2p = (1 + G) * a1, (1 + G) * a2
+        C1p, C2p = math.hypot(a1p, b1), math.hypot(a2p, b2)
+        h1p = math.degrees(math.atan2(b1, a1p)) % 360
+        h2p = math.degrees(math.atan2(b2, a2p)) % 360
+        dLp, dCp = L2 - L1, C2p - C1p
+        if C1p * C2p == 0:
+            dhp = 0
+        elif abs(h2p - h1p) <= 180:
+            dhp = h2p - h1p
+        elif h2p - h1p > 180:
+            dhp = h2p - h1p - 360
+        else:
+            dhp = h2p - h1p + 360
+        dHp = 2 * math.sqrt(C1p * C2p) * math.sin(math.radians(dhp / 2))
+        Lbp, Cbp = (L1 + L2) / 2, (C1p + C2p) / 2
+        if C1p * C2p == 0:
+            hbp = h1p + h2p
+        elif abs(h1p - h2p) <= 180:
+            hbp = (h1p + h2p) / 2
+        elif h1p + h2p < 360:
+            hbp = (h1p + h2p + 360) / 2
+        else:
+            hbp = (h1p + h2p - 360) / 2
+        T = (1 - 0.17 * math.cos(math.radians(hbp - 30))
+             + 0.24 * math.cos(math.radians(2 * hbp))
+             + 0.32 * math.cos(math.radians(3 * hbp + 6))
+             - 0.20 * math.cos(math.radians(4 * hbp - 63)))
+        dt = 30 * math.exp(-(((hbp - 275) / 25) ** 2))
+        RC = 2 * math.sqrt(Cbp ** 7 / (Cbp ** 7 + 25 ** 7)) if Cbp else 0
+        SL = 1 + (0.015 * (Lbp - 50) ** 2) / math.sqrt(20 + (Lbp - 50) ** 2)
+        SC, SH = 1 + 0.045 * Cbp, 1 + 0.015 * Cbp * T
+        RT = -math.sin(math.radians(2 * dt)) * RC
+        return (((dLp / SL) ** 2 + (dCp / SC) ** 2 + (dHp / SH) ** 2
+                 + RT * (dCp / SC) * (dHp / SH)) ** 0.5)
+
+    def test_worst_case_separation_across_all_vision_types(self):
+        from ns_cgm_graph import COLOUR_HIGH, COLOUR_IN_RANGE, COLOUR_LOW
+        pairs = [(COLOUR_LOW, COLOUR_IN_RANGE),
+                 (COLOUR_IN_RANGE, COLOUR_HIGH),
+                 (COLOUR_LOW, COLOUR_HIGH)]
+        worst = 999.0
+        for kind in ("normal", "protan", "deutan", "tritan"):
+            for a, b in pairs:
+                d = self._delta_e(self._simulate(a, kind), self._simulate(b, kind))
+                worst = min(worst, d)
+        # 20 is a deliberately demanding floor: the old palette scored 12.4.
+        self.assertGreater(worst, 20.0, f"worst-case separation only {worst:.1f}")
+
+    def test_old_palette_would_fail_this_test(self):
+        """Proves the test has teeth — the palette it replaced must fail it."""
+        old = {"low": "#e05252", "in_range": "#d4a64a", "high": "#4a90d9"}
+        pairs = [(old["low"], old["in_range"]), (old["in_range"], old["high"]),
+                 (old["low"], old["high"])]
+        worst = 999.0
+        for kind in ("normal", "protan", "deutan", "tritan"):
+            for a, b in pairs:
+                d = self._delta_e(self._simulate(a, kind), self._simulate(b, kind))
+                worst = min(worst, d)
+        self.assertLess(worst, 20.0)
+
+    def test_in_range_does_not_collide_with_label_text(self):
+        from ns_cgm_graph import COLOUR_IN_RANGE, COLOUR_TEXT
+        self.assertGreater(self._delta_e(COLOUR_IN_RANGE, COLOUR_TEXT), 12.0)
+
+    def test_three_states_are_distinct_values(self):
+        from ns_cgm_graph import COLOUR_HIGH, COLOUR_IN_RANGE, COLOUR_LOW
+        self.assertEqual(len({COLOUR_LOW, COLOUR_IN_RANGE, COLOUR_HIGH}), 3)
+
+
 class BoundaryColourTest(unittest.TestCase):
     """A point that DISPLAYS 3.9 must not be painted red on a band labelled 3.9."""
 

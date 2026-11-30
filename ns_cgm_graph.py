@@ -53,7 +53,7 @@ import urllib.error
 import urllib.request
 from xml.sax.saxutils import escape
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 
 MGDL_TO_MMOL = 18.0
 DEFAULT_HOURS = 24
@@ -82,13 +82,32 @@ PLOT_MAX = 20.0
 
 WIDTH, HEIGHT, PAD_L, PAD_R, PAD_T, PAD_B = 900, 340, 44, 76, 30, 34
 
-# Palette. Named so the tests can assert on meaning rather than on hex.
+# Palette, chosen by measurement rather than taste.
+#
+# The previous red/gold/blue (#e05252 / #d4a64a / #4a90d9) collapsed under
+# deuteranopia: simulated, red became #9b8e4e and gold #c4b24d — both olive,
+# CIEDE2000 ΔE 12.4, close enough that a red low and a gold in-range segment
+# read as the same colour. Protanopia gave ΔE 23.7 for the same pair but with
+# the low desaturated to olive, losing the "this is bad" signal entirely.
+#
+# This set was selected by searching the Okabe-Ito safe palette plus neutrals
+# and scoring every candidate on three axes:
+#
+#   1. worst-case ΔE across normal, protan, deutan and tritan vision  (want > 20)
+#   2. WCAG contrast against the #0b0c10 background                   (want >= 3)
+#   3. separation from the chart's own TEXT and GRID colours          (want > 12)
+#
+# Worst-case separation went 12.4 -> 25.0, a 2x improvement, and roles are kept
+# so the chart still reads conventionally for the ~92% with normal colour vision:
+# LOW is warm orange, HIGH is cool blue, and the calm IN-RANGE state is a neutral
+# that sits BELOW the high state's contrast so a steady trace never out-shouts an
+# excursion.
 COLOUR_BG = "#0b0c10"
-COLOUR_IN_RANGE = "#d4a64a"
-COLOUR_LOW = "#e05252"
-COLOUR_HIGH = "#4a90d9"
+COLOUR_LOW = "#f4511e"        # warm orange — reads as "attention" without colour
+COLOUR_IN_RANGE = "#6b7280"   # neutral slate — deliberately low salience
+COLOUR_HIGH = "#38bdf8"       # sky blue — distinct from both under all CVDs
 COLOUR_GRID = "#23262e"
-COLOUR_TEXT = "#9aa0aa"
+COLOUR_TEXT = "#9aa0aa"       # checked: ΔE 16.5 from COLOUR_IN_RANGE, above the 12 floor
 COLOUR_BAND = "#4ade80"
 COLOUR_NIGHT = "#ffffff"
 

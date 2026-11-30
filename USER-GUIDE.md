@@ -132,9 +132,11 @@ useful as knowing what is.
 
 - **The line** is your glucose over time, drawn left to right, oldest reading
   on the left. Values are converted from mg/dL to mmol/L (÷18). It is coloured
-  by state — **red** below the target range, **gold** inside it, **blue** above
-  — so a low is visible without reading a number off the axis, and a dot marks
-  the newest reading.
+  by state — **orange** below the target range, **slate grey** inside it, **sky
+  blue** above — so a low is visible without reading a number off the axis, and
+  a dot marks the newest reading. The palette was chosen by measuring how it
+  survives colour blindness, not by taste; see the README's
+  [colour section](./README.md#colour-and-colour-blindness).
 - **The shaded green band** is the target range, bounded by dashed lines in the
   low and high colours and labelled with their values on the right. The range
   comes from your active Nightscout profile (`target_low`/`target_high`) when
@@ -274,8 +276,15 @@ nothing else. There is no code path that writes.
 divides by 18 for plotting and for the average label. There is no unit
 flag.
 
+**Why those colours?** They were selected by simulating protanopia,
+deuteranopia and tritanopia and maximising the worst-case perceptual distance
+between the three states. The obvious red/gold/blue pairing failed that test:
+under deuteranopia the red and gold both simulate to olive. The trace is also
+positioned, so height against the band carries the meaning without colour.
+
 **Can I change the target band or the colours?** Not in this version — the
-band is fixed at 3.9–10.0 mmol/L and the scaling and colours are
+band comes from your Nightscout profile (3.9–10.0 as a fallback) and the
+scaling and colours are
 constants in the source. Changing them means editing `ns_cgm_graph.py`.
 
 **How far back can I go?** `--hours` takes any integer; `--hours 168` is a
