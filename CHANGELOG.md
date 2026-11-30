@@ -4,6 +4,18 @@ All notable changes to `ns-cgm-graph` are documented here. The project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for the **package**
 version. The `version` string inside the module docstring tracks it.
 
+## v0.2.1 — 2026-11-30
+
+### Fixed
+
+- **The 70 mg/dL low boundary was off by one, so the trace colour contradicted
+  the band label.** A reading of 70 mg/dL is 3.8889 mmol/L and *displays* as
+  `3.9`, but a plain comparison against 3.9 painted it **red** on a band whose
+  edge is labelled `3.9`. 180 divides exactly, so only the bottom edge was
+  wrong. Now a reading that rounds to the boundary IS the boundary, and
+  `stats()` uses the same tolerance as the colour helper, so the counts and the
+  colours cannot disagree.
+
 ## v0.2.0 — 2026-11-30
 
 The chart was 125 lines that drew a polyline and an average. This release makes

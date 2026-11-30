@@ -53,7 +53,7 @@ import urllib.error
 import urllib.request
 from xml.sax.saxutils import escape
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 MGDL_TO_MMOL = 18.0
 DEFAULT_HOURS = 24
