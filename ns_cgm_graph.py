@@ -543,10 +543,12 @@ def build_svg(points: list, hours: int, low: float, high: float,
             f'  <text x="{PAD_L}" y="{HEIGHT - 8}" fill="{COLOUR_TEXT}" font-size="10">'
             f'{escape("  |  ".join(footer))}</text>')
 
+    # No nested quotes inside an f-string: PEP 701 allows `f"{d["k"]}"` only from
+    # Python 3.12, and this package declares 3.9+. CI caught exactly that.
+    count_label = "{} readings · {}".format(n["n"], tz_name)
     parts.append(
         f'  <text x="{PAD_L + plot_w:.1f}" y="{HEIGHT - 8}" fill="{COLOUR_TEXT}" '
-        f'font-size="10" text-anchor="end">'
-        f'{escape(f"{n["n"]} readings · {tz_name}")}</text>')
+        f'font-size="10" text-anchor="end">{escape(count_label)}</text>')
     parts.append("</svg>")
     return "\n".join(parts)
 
