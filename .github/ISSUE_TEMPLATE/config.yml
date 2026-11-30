@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/NovaLux12/ns-cgm-graph/blob/main/SECURITY.md
+    about: Do NOT open a public issue for a vulnerability or for anything containing real health data. See SECURITY.md for the private channel.
+  - name: Usage help / "what am I looking at?"
+    url: https://github.com/NovaLux12/ns-cgm-graph/blob/main/USER-GUIDE.md
+    about: The user guide explains every element on the chart. Questions about your own diabetes belong with your clinical team, not this issue tracker.
+  - name: The numbers are right but the other tool disagrees
+    url: https://github.com/NovaLux12/ns-reports
+    about: For totals, averages and gaps, ns-reports is the tool. This repo draws the trace.

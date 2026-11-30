@@ -1,0 +1,63 @@
+name: Data quality report
+description: The chart looks fine but shows something untrue (duplicates, gaps, stale)
+title: 'data: '
+labels: ['bug', 'data-quality', 'needs-reproduction']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For the failures where nothing crashes and the SVG looks *plausible*.
+        A hole bridged by a straight line, a duplicated minute drawn twice, a
+        dead sensor rendered as a live one. These are the expensive ones: a
+        chart is believed at a glance, which is why it is worth drawing.
+
+        **Do not paste real health data.**
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What does the chart show that did not happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How did you establish that?
+      description: |
+        The Nightscout web UI showing a gap where the chart shows a line, the
+        sensor's own start/end times, a second tool.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: shape
+    attributes:
+      label: What does it look like?
+      multiple: true
+      options:
+        - 'Invented data — a line across a gap'
+        - 'Doubled data — duplicate timestamps drawn twice'
+        - 'Stale presented as current'
+        - 'Missing — readings exist but are not drawn'
+        - 'Rescaled — the axis moved and the shape changed'
+        - 'Off-canvas — a point outside the frame'
+    validations:
+      required: true
+
+  - type: textarea
+    id: counts
+    attributes:
+      label: What does the console line say?
+      description: '`Wrote cgm.svg (N points, Nh)` — with any "last reading" note.'
+      render: shell
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirm
+      options:
+        - label: This is reproducible, not a single reading I disliked.
+          required: true

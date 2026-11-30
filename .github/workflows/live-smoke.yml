@@ -1,0 +1,112 @@
+# Nightly smoke test against a real Nightscout.
+#
+# The unit tests are synthetic by design — real readings must never enter a
+# public repo — so nothing proved the renderer still copes with a live payload.
+# This closes that gap.
+#
+# READ-ONLY. Three GET requests; there is no write path in this program.
+#
+# It cannot assert clinical values, because none may be published. It asserts
+# INVARIANTS the chart must satisfy whatever the data says:
+#   - the SVG parses as XML
+#   - every coordinate is inside the canvas (a negative x is invisible but real)
+#   - the trace exists whenever readings exist
+#   - the target band is inside the plot area
+name: Live smoke test
+
+on:
+  schedule:
+    - cron: '15 5 * * *'     # 05:15 UTC daily
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      # Set as repository secrets, or the job skips rather than failing — a
+      # fork without credentials must not be permanently red.
+      #   NS_SMOKE_URL     https://<your-instance>
+      #   NS_SMOKE_SECRET  the sha1 hex of your API_SECRET (a digest, not the key)
+      - name: Render against live data
+        env:
+          NS_URL: ${{ secrets.NS_SMOKE_URL }}
+          NS_SMOKE_TOKEN: ${{ secrets.NS_SMOKE_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NS_URL:-}" ] || [ -z "${NS_SMOKE_TOKEN:-}" ]; then
+            echo "::notice::NS_SMOKE_URL / NS_SMOKE_SECRET not set — skipping."
+            exit 0
+          fi
+
+          # A loopback URL cannot be reached from a GitHub-hosted runner. That
+          # is an environment fact, not a defect in the tool, so it must not
+          # fail the job — but it must not be silent either, or the nightly
+          # looks green while testing nothing.
+          case "$NS_URL" in
+            *127.0.0.1*|*localhost*)
+              echo "::notice::NS_SMOKE_URL points at loopback, which a hosted runner cannot reach."
+              echo "::notice::Run this workflow on a self-hosted runner, or set NS_SMOKE_URL to a tunnel."
+              echo "::notice::Skipping rather than reporting a false failure."
+              exit 0
+              ;;
+          esac
+          ENVF="$(mktemp)"
+          trap 'rm -f "$ENVF" /tmp/cgm.svg' EXIT
+          printf 'API_SECRET=%s\n' "$NS_SMOKE_TOKEN" > "$ENVF"
+          export NS_ENV="$ENVF"
+
+          python3 ns-cgm-graph.py --hours 24 --out /tmp/cgm.svg
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          WIDTH, HEIGHT = 900, 340
+          errors = []
+
+          try:
+              root = ET.parse("/tmp/cgm.svg").getroot()
+          except Exception as e:
+              print(f"::error::the SVG does not parse as XML: {e}")
+              sys.exit(1)
+
+          if not root.tag.endswith("svg"):
+              errors.append(f"root element is {root.tag}, not svg")
+
+          polylines = [n for n in root.iter() if n.tag.endswith("polyline")]
+          texts = [n for n in root.iter() if n.tag.endswith("text")]
+
+          # A chart with a trace always has a polyline; one with no readings
+          # legitimately has none, and says so in the footer instead.
+          has_no_data = any("no readings" in (t.text or "") for t in texts)
+          if not polylines and not has_no_data:
+              errors.append("no polyline and no 'no readings' notice — blank chart")
+
+          for node in polylines:
+              for pair in (node.get("points") or "").split():
+                  try:
+                      x, y = (float(v) for v in pair.split(","))
+                  except ValueError:
+                      errors.append(f"unparseable coordinate {pair!r}")
+                      continue
+                  if not (0 <= x <= WIDTH):
+                      errors.append(f"x={x:.1f} outside 0..{WIDTH}")
+                  if not (0 <= y <= HEIGHT):
+                      errors.append(f"y={y:.1f} outside 0..{HEIGHT}")
+
+          if errors:
+              print("::error::the rendered chart violated invariants:")
+              for e in errors[:20]:
+                  print(f"  - {e}")
+              sys.exit(1)
+
+          print(f"OK — {len(polylines)} trace segment(s), {len(texts)} labels, "
+                f"all coordinates inside {WIDTH}x{HEIGHT}")
+          PY

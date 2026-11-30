@@ -1,0 +1,54 @@
+name: Feature request
+description: Something the chart should show and does not
+title: 'feat: '
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Read this first.** This tool *displays* data a person then acts on. It
+        must never suggest what a reading means clinically, never annotate a
+        dose, and never tell anyone what their glucose "should" be.
+
+        It also has **no runtime dependencies, ever**. A request that needs a
+        charting library is a different project.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What can you not currently see on the chart?
+      description: |
+        Describe the question, not the widget. "I cannot tell whether a high was
+        a meal or a rebound" is a better start than "add bolus markers".
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would show it?
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 'Area'
+      options:
+        - 'area: chart'
+        - 'area: profile'
+        - 'area: devicestatus'
+        - 'area: docs'
+        - 'Not sure'
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirms
+    attributes:
+      label: Confirm
+      options:
+        - label: This does not ask the chart to recommend, calculate or adjust an insulin dose.
+          required: true
+        - label: This can be done with the Python standard library alone.
+          required: true

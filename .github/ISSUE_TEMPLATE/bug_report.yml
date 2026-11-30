@@ -1,0 +1,88 @@
+name: Bug report
+description: The chart is wrong, misleading, unreadable, or the run fails
+title: 'bug: '
+labels: ['bug', 'needs-reproduction']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste real health data.** No readings, no screenshots showing
+        values, no timestamps that identify a day. Redact or synthesise — this
+        repository is public.
+
+        A screenshot is very welcome **if every number on it is redacted**.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem is it?
+      options:
+        - 'The chart is misleading — it shows something that is not true'
+        - 'The chart is wrong — values or timestamps are off'
+        - 'The chart is unreadable — layout, overlap, clipping'
+        - 'The run failed'
+        - 'The SVG is invalid — will not open or render'
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of the chart?
+      options:
+        - 'area: chart — trace, colours, segments'
+        - 'area: chart — axes, gridlines, labels'
+        - 'area: chart — target band and thresholds'
+        - 'area: chart — footer, freshness, pump state'
+        - 'area: profile — timezone, day boundaries'
+        - 'Not sure'
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What does the chart claim, and what is actually true?
+      description: |
+        The best reports here name the false impression, not the pixel.
+        "It draws a smooth line across a 90-minute gap" or "it looks current
+        but the sensor died an hour ago" are the sentences this field wants.
+    validations:
+      required: true
+
+  - type: textarea
+    id: command
+    attributes:
+      label: What you ran
+      value: |
+        ```
+        python3 ns-cgm-graph.py --hours 24 --out cgm.svg
+        ```
+      render: shell
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version, and Python version
+      placeholder: "0.2.0 on Python 3.11.9"
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: Console output or error
+      description: Redacted. If the run failed, the exact message.
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirm
+      options:
+        - label: Any screenshot or SVG I attached has been redacted of real readings.
+          required: true
