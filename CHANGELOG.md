@@ -71,6 +71,28 @@ it say what it knows and stop implying what it does not.
   module can be tested and embedded.
 - **Output is 900×340**, up from 900×320, for the footer.
 
+### Fixed (found by CI, after the above)
+
+- **A 3.12-only f-string.** `f'{escape(f"{n["n"]} readings")}'` is PEP 701
+  syntax, legal on 3.12+ and a **parse error** on 3.9–3.11 — so the whole suite
+  failed to collect and never ran on those versions. A local Python 3.14 accepts
+  it without complaint, which is exactly what the 3.9–3.13 matrix exists to
+  catch. Replaced with `.format()`; both files now also pass
+  `ast.parse(..., feature_version=(3, 9))`.
+
+### Documentation
+
+- README restructured around the project's one rule — **a chart is read at a
+  glance, so looking right while being wrong is the failure mode** — with the
+  four ways v0.1.0 broke it shown against what replaced them.
+- **The disclaimer moved above the fold** with the clauses the T1D projects
+  actually use: regulatory status, a **named failure mode and fallback** ("a
+  chart that looks calm can be an hour stale"), no warranty, no affiliation.
+- USER-GUIDE gained a troubleshooting tree and an explicit statement of what the
+  chart will never tell you.
+- Corrected the badge and the dev section, which both still claimed CI ran
+  3.11–3.13 after the floor was added to the matrix.
+
 ## v0.1.0 — 2026-08-12
 
 First release. Fetches recent Nightscout SGV entries and writes a 900×320 SVG:
