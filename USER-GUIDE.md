@@ -181,6 +181,45 @@ it to PNG first.
 
 ## Troubleshooting
 
+Work down this tree before changing anything. Each branch names the answer and
+where the evidence for it sits.
+
+```mermaid
+flowchart TD
+    S{"What is wrong?"} --> T1["The right-hand side<br/>of the chart is empty"]
+    S --> T2["It says<br/>'No readings in<br/>the last N h'"]
+    S --> T3["The line looks<br/>flat or squashed"]
+    S --> T4["There is a break<br/>in the trace"]
+    S --> T5["It says<br/>'cannot reach'"]
+
+    T1 --> A1["Expected when the newest<br/>reading is stale: the axis is<br/>anchored to now, so silence<br/>at the end is silence in<br/>the chart. Check the footer<br/>for the age."]
+
+    T2 --> A2["Every reading returned was<br/>older than the window.<br/>Widen --hours; the footer<br/>will say how stale it is."]
+
+    T3 --> A3["The y-axis is fixed at<br/>2-20 mmol/L and widens only<br/>for data that needs it.<br/>A window holding a 1.5 and a<br/>25 compresses everything<br/>between them. Narrow --hours."]
+
+    T4 --> A4["Readings more than 15 minutes<br/>apart start a new segment.<br/>A break is a real sensor gap,<br/>not a rendering fault —<br/>compare with the web UI."]
+
+    T5 --> A5["Refused connection, DNS or<br/>timeout. The message names<br/>the URL. Exit code 2, which is<br/>different from exit 0 with<br/>no data. Raise --timeout."]
+```
+
+### What the chart will never tell you
+
+```mermaid
+flowchart LR
+    C["The chart"] --> Y["Glucose over time,<br/>coloured by state,<br/>with its target band"]
+    C --> N1["NOT basal or boluses"]
+    C --> N2["NOT whether a reading<br/>was caused by food,<br/>stress or a missed dose"]
+    C --> N3["NOT whether the data<br/>is complete — check<br/>the reading count<br/>in the footer"]
+```
+
+If you need the numbers around the trace — insulin, carbs, time in range, how
+many hypos — that is
+[`ns-reports`](https://github.com/NovaLux12/ns-reports), which reads the same
+data and reports totals rather than drawing them.
+
+## Troubleshooting details
+
 - **`NS_ENV must point to your Nightscout .env file`** — the variable is
   unset or empty.
 - **`API_SECRET not found in <path>`** — the check is
