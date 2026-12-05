@@ -7,8 +7,8 @@ Open a private security advisory:
 
 Please **do not** open a public issue for a security vulnerability. GitHub
 private advisories are the only channel that keeps a report private and
-tracked, and they are the mechanism the other Loopwise Health repositories
-use. There is no security email address for this project.
+tracked, and they are the mechanism the other repositories in this org use.
+There is no security email address for this project.
 
 ## What this is
 
@@ -173,6 +173,5 @@ ones. Point this tool only at instances you trust.
 
 MIT — see [LICENSE](./LICENSE).
 
-*Part of [Loopwise Health](https://loopwise.uk) — research and educational
-tooling only. Not a medical device, not FDA approved, does not recommend
-insulin doses. Not affiliated with or endorsed by Medtronic.*
+*Research and educational tooling only. Not a medical device, not FDA approved,
+does not recommend insulin doses. Not affiliated with or endorsed by Medtronic.*

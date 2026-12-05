@@ -1,6 +1,6 @@
 # Contributing to ns-cgm-graph
 
-ns-cgm-graph is part of [Loopwise Health](https://loopwise.uk) — it reads Nightscout
+ns-cgm-graph reads Nightscout
 data and produces SVG CGM graphs. **Python standard library only: no runtime
 dependencies, and please keep it that way.** That constraint is the point of the
 project: it has to keep working on whatever Python a T1D's own machine has, for

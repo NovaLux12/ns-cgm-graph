@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/NovaLux12/ns-cgm-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/NovaLux12/ns-cgm-graph/actions/workflows/ci.yml) [![Release](https://github.com/NovaLux12/ns-cgm-graph/actions/workflows/release.yml/badge.svg)](https://github.com/NovaLux12/ns-cgm-graph/actions/workflows/release.yml) [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)](https://www.python.org/) [![Python 3.9-3.13](https://img.shields.io/badge/tested-3.9%E2%80%933.13-green)](https://github.com/NovaLux12/ns-cgm-graph/actions/workflows/ci.yml) [![Runtime deps](https://img.shields.io/badge/runtime%20deps-none-success)](pyproject.toml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> **Part of [Loopwise Health](https://loopwise.uk)** — open diabetes infrastructure (CareLink bridge, Nightscout MCP, reporting toolkit) plus a Claude-powered layer for briefs, reports, and triage.
+
 
 Draw your last *N* hours of Nightscout CGM data as **one self-contained SVG**.
 **One file. No dependencies. Python standard library only.**
@@ -252,4 +252,4 @@ MIT — see [LICENSE](LICENSE).
 
 ---
 
-*Part of [Loopwise Health](https://loopwise.uk) — research and educational tooling only. See the disclaimer at the top of this file.*
+*Research and educational tooling only. See the disclaimer at the top of this file.*
